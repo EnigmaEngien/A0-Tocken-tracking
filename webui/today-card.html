@@ -1,0 +1,20 @@
+<html>
+<head>
+  <link rel="stylesheet" href="/plugins/token_tracking/webui/token-tracking.css">
+  <script type="module" src="/plugins/token_tracking/webui/token-tracking-store.js"></script>
+</head>
+<body>
+<div class="token-tracking-card-host" x-data>
+  <template x-if="$store.tokenTracking">
+    <button type="button" class="token-tracking-today-card"
+      x-create="$store.tokenTracking.mountCard()"
+      x-destroy="$store.tokenTracking.unmountCard()"
+      @click="$store.tokenTracking.openDashboard()"
+      aria-label="Open token usage dashboard">
+      <span class="token-tracking-card-label">Token usage</span>
+      <strong class="token-tracking-card-value" x-text="$store.tokenTracking.format($store.tokenTracking.today.summary.total_tokens)"></strong>
+    </button>
+  </template>
+</div>
+</body>
+</html>

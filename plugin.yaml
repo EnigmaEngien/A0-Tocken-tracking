@@ -1,0 +1,7 @@
+name: token_tracking
+title: Token Tracking
+description: Local token usage history with project, chat, provider and model breakdowns.
+version: 1.0.1
+settings_sections: []
+per_project_config: false
+per_agent_config: false

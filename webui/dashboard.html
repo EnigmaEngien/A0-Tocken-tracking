@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de" class="token-tracking-modal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Token Tracking</title>
+  <link rel="stylesheet" href="/plugins/token_tracking/webui/token-tracking.css">
+  <script type="module" src="/plugins/token_tracking/webui/token-tracking-store.js"></script>
+</head>
+<body>
+<div x-data>
+  <template x-if="$store.tokenTracking">
+    <main class="tt-shell" x-create="$store.tokenTracking.onOpen()" x-destroy="$store.tokenTracking.cleanup()">
+      <header class="tt-history-header">
+        <div class="tt-history-heading">
+          <div>
+            <span class="tt-eyebrow">Local usage history</span>
+            <h1>Token usage</h1>
+          </div>
+          <div class="tt-year-controls">
+            <button type="button" class="btn" @click="$store.tokenTracking.changeYear(-1)" :disabled="$store.tokenTracking.heatmap.year <= 1970" aria-label="Vorheriges Jahr"><x-icon name="chevron_left"></x-icon></button>
+            <strong x-text="$store.tokenTracking.heatmap.year"></strong>
+            <button type="button" class="btn" @click="$store.tokenTracking.changeYear(1)" :disabled="$store.tokenTracking.heatmap.year >= new Date().getFullYear()" aria-label="Nächstes Jahr"><x-icon name="chevron_right"></x-icon></button>
+          </div>
+        </div>
+        <div class="tt-header-grid">
+          <div class="tt-heatmap-col">
+            <div class="tt-heatmap-scroll">
+              <div class="tt-heatmap">
+                <div class="tt-weekdays"><span>Mo</span><span></span><span>Mi</span><span></span><span>Fr</span><span></span><span>So</span></div>
+                <div class="tt-weeks">
+                  <template x-for="(week, weekIndex) in $store.tokenTracking.heatmapGrid()" :key="weekIndex">
+                    <div class="tt-week">
+                      <span class="tt-month" x-text="weekIndex === 0 || week.month !== $store.tokenTracking.heatmapGrid()[weekIndex - 1].month ? week.monthLabel : ''"></span>
+                      <template x-for="day in week.days" :key="day.date">
+                        <button type="button" class="tt-day" :class="['tt-level-' + day.level, {outside: day.outside, selected: day.date === $store.tokenTracking.selectedDate}]" :title="$store.tokenTracking.dayTitle(day)" :aria-label="$store.tokenTracking.dayTitle(day)" :disabled="day.outside" @click="$store.tokenTracking.selectDay(day.date)"></button>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div class="tt-heatmap-footer">
+              <span x-text="$store.tokenTracking.heatmap.maximum ? 'Aktivster Tag: ' + $store.tokenTracking.format($store.tokenTracking.heatmap.maximum) + ' neue Tokens' : 'Keine Aktivität in diesem Jahr'"></span>
+              <div class="tt-legend">Weniger <i class="tt-day tt-level-0"></i><i class="tt-day tt-level-1"></i><i class="tt-day tt-level-2"></i><i class="tt-day tt-level-3"></i><i class="tt-day tt-level-4"></i> Mehr</div>
+            </div>
+          </div>
+          <aside class="tt-donut" x-show="$store.tokenTracking.donutSegments().length">
+            <h2>Modelle</h2>
+            <p class="tt-donut-sub" x-text="$store.tokenTracking.selectedRangeLabel"></p>
+            <div class="tt-donut-body">
+              <div class="tt-donut-ring" role="img" aria-label="Anteil der Modelle an neuen Tokens" :style="$store.tokenTracking.donutGradient() ? 'background: ' + $store.tokenTracking.donutGradient() : ''"></div>
+              <ul class="tt-donut-legend">
+                <template x-for="seg in $store.tokenTracking.donutSegments()" :key="seg.key">
+                  <li>
+                    <i class="tt-donut-chip" :style="'background: ' + seg.color"></i>
+                    <span class="tt-donut-name" x-text="seg.label" :title="seg.label"></span>
+                    <span class="tt-donut-pct" x-text="seg.percent"></span>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </header>
+
+      <section class="tt-filters" aria-label="Usage filters">
+        <label><span>Zeitraum</span>
+          <select :value="$store.tokenTracking.period" @change="$store.tokenTracking.changePeriod($event.target.value)">
+            <option value="today">Heute</option><option value="7d">Letzte 7 Tage</option>
+            <option value="30d">Letzte 30 Tage</option><option value="month">Dieser Monat</option>
+            <option value="custom">Benutzerdefiniert</option><option value="all">Gesamter Zeitraum</option>
+          </select>
+        </label>
+        <template x-if="$store.tokenTracking.period === 'custom'">
+          <div class="tt-custom-dates">
+            <label><span>Von</span><input type="date" x-model="$store.tokenTracking.start" @change="$store.tokenTracking.changeCustomDates()"></label>
+            <label><span>Bis</span><input type="date" x-model="$store.tokenTracking.end" @change="$store.tokenTracking.changeCustomDates()"></label>
+          </div>
+        </template>
+        <label><span>Provider</span>
+          <select x-model="$store.tokenTracking.provider" @change="$store.tokenTracking.applyFilters()">
+            <option value="">Alle Provider</option>
+            <template x-for="provider in $store.tokenTracking.dashboard.filters.providers" :key="provider || 'unknown-provider'">
+              <option :value="provider" x-text="provider || 'Unbekannt'"></option>
+            </template>
+          </select>
+        </label>
+        <label><span>Modell</span>
+          <select x-model="$store.tokenTracking.model" @change="$store.tokenTracking.applyFilters()">
+            <option value="">Alle Modelle</option>
+            <template x-for="model in $store.tokenTracking.dashboard.filters.models" :key="model || 'unknown-model'">
+              <option :value="model" x-text="model || 'Unbekannt'"></option>
+            </template>
+          </select>
+        </label>
+        <button type="button" class="btn tt-filter-reset" @click="$store.tokenTracking.clearFilters()" title="Filter zurücksetzen"><x-icon name="filter_alt_off"></x-icon><span>Zurücksetzen</span></button>
+      </section>
+
+      <div class="tt-selection" x-show="$store.tokenTracking.selectedDate">
+        <span x-text="$store.tokenTracking.selectedRangeLabel"></span>
+        <button type="button" class="btn" @click="$store.tokenTracking.clearDay()"><x-icon name="close"></x-icon>Tagesfilter entfernen</button>
+      </div>
+
+      <section class="tt-metrics" aria-label="Usage summary">
+        <article><span>Neue Tokens</span><strong x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.total_tokens)"></strong><small x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.processed_tokens) + ' verarbeitet inkl. Cache'"></small></article>
+        <article><span>Input neu</span><strong x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.input_tokens)"></strong><small x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.cached_tokens) + ' Cache-Treffer'"></small></article>
+        <article><span>Output</span><strong x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.output_tokens)"></strong><small>Antwort + Reasoning</small></article>
+        <article><span>Modellaufrufe</span><strong x-text="$store.tokenTracking.format($store.tokenTracking.dashboard.summary.calls)"></strong><small x-text="$store.tokenTracking.accuracyLabel"></small></article>
+      </section>
+
+      <nav class="tt-tabs" aria-label="Dashboard views">
+        <button type="button" :class="{active: $store.tokenTracking.tab === 'overview'}" @click="$store.tokenTracking.setTab('overview')"><x-icon name="monitoring"></x-icon>Overview</button>
+        <button type="button" :class="{active: $store.tokenTracking.tab === 'projects'}" @click="$store.tokenTracking.setTab('projects')"><x-icon name="account_tree"></x-icon>Projects</button>
+      </nav>
+
+      <div class="tt-loading" x-show="$store.tokenTracking.loadingPanel"><x-icon name="progress_activity" class="tt-spin"></x-icon>Auswertung wird geladen…</div>
+
+      <section class="tt-view" x-show="$store.tokenTracking.tab === 'overview'">
+        <div class="tt-section-heading"><div><h2>Provider & Modelle</h2><p>Neuer Verbrauch im gewählten Zeitraum</p></div><span x-text="$store.tokenTracking.selectedRangeLabel"></span></div>
+        <div class="tt-breakdown" x-show="$store.tokenTracking.dashboard.breakdown.length">
+          <template x-for="row in $store.tokenTracking.dashboard.breakdown" :key="(row.provider || 'unknown') + ':' + (row.model || 'unknown')">
+            <article class="tt-breakdown-row">
+              <div class="tt-breakdown-name"><x-icon name="deployed_code"></x-icon><div><strong x-text="row.model || 'Unbekanntes Modell'"></strong><span x-text="row.provider || 'Unbekannter Provider'"></span></div></div>
+              <div class="tt-breakdown-values"><strong x-text="$store.tokenTracking.format(row.total_tokens)"></strong><span x-text="$store.tokenTracking.format(row.processed_tokens) + ' verarbeitet · ' + row.calls + ' Aufrufe'"></span></div>
+            </article>
+          </template>
+        </div>
+        <div class="tt-empty" x-show="!$store.tokenTracking.loadingPanel && !$store.tokenTracking.dashboard.breakdown.length"><x-icon name="data_usage"></x-icon><h2>Noch keine Token-Daten</h2><p>Die Erfassung beginnt mit dem nächsten Modellaufruf nach der Plugin-Aktivierung.</p></div>
+        <div class="tt-accounting"><x-icon name="info"></x-icon><p><strong>Zwei verschiedene Messgrößen:</strong> Neue Tokens = nicht gecachter Input + Output. Verarbeitet = vollständiger Provider-Input inklusive Cache-Treffer + Output. Cache-Treffer werden nicht doppelt addiert. Diese Werte beschreiben Tokenverarbeitung, nicht automatisch die Abrechnung des Providers.</p></div>
+      </section>
+
+      <section class="tt-view" x-show="$store.tokenTracking.tab === 'projects'">
+        <div class="tt-section-heading"><div><h2>Projekte & Chats</h2><p>Neue Tokens ohne Cache-Treffer. Klick auf ein Projekt zeigt die Chats.</p></div></div>
+        <div class="tt-projects">
+          <template x-for="project in $store.tokenTracking.dashboard.projects" :key="project.project_name || '__no_project__'">
+            <article class="tt-project">
+              <button type="button" class="tt-project-header" @click="$store.tokenTracking.toggleProject(project.project_name)" :aria-expanded="$store.tokenTracking.projectExpanded(project.project_name)">
+                <x-icon :name="$store.tokenTracking.projectExpanded(project.project_name) ? 'expand_more' : 'chevron_right'"></x-icon>
+                <span class="tt-project-title"><strong x-text="$store.tokenTracking.projectName(project)"></strong><small x-text="project.chat_count + ' Chats · ' + project.calls + ' Aufrufe'"></small></span>
+                <span class="tt-project-total"><strong x-text="$store.tokenTracking.format(project.total_tokens)"></strong><small x-text="$store.tokenTracking.format(project.processed_tokens) + ' verarbeitet inkl. Cache'"></small></span>
+              </button>
+              <div class="tt-chats" x-show="$store.tokenTracking.projectExpanded(project.project_name)">
+                <template x-for="chat in project.chats" :key="chat.context_id">
+                  <div class="tt-chat-row">
+                    <x-icon name="chat_bubble"></x-icon>
+                    <span class="tt-chat-title"><strong x-text="$store.tokenTracking.chatName(chat)"></strong><small x-text="chat.context_id + ' · ' + chat.calls + ' Aufrufe'"></small></span>
+                    <span class="tt-chat-metrics"><strong x-text="$store.tokenTracking.format(chat.total_tokens)"></strong><small x-text="$store.tokenTracking.format(chat.input_tokens) + ' neu in / ' + $store.tokenTracking.format(chat.output_tokens) + ' out'"></small></span>
+                  </div>
+                </template>
+              </div>
+            </article>
+          </template>
+        </div>
+        <div class="tt-empty" x-show="!$store.tokenTracking.loadingPanel && !$store.tokenTracking.dashboard.projects.length"><x-icon name="folder_off"></x-icon><h2>Keine Daten in diesem Zeitraum</h2><p>Wähle einen anderen Zeitraum oder entferne die Provider-/Modellfilter.</p></div>
+      </section>
+    </main>
+  </template>
+  <template x-if="$store.tokenTracking">
+    <footer class="modal-footer" data-modal-footer>
+      <span class="tt-footer-note">Lokal · Metadaten only</span>
+      <div class="tt-export-actions">
+        <button type="button" class="btn" @click="$store.tokenTracking.exportData('csv')" :disabled="!!$store.tokenTracking.exporting"><x-icon name="download"></x-icon>CSV</button>
+        <button type="button" class="btn" @click="$store.tokenTracking.exportData('json')" :disabled="!!$store.tokenTracking.exporting"><x-icon name="download"></x-icon>JSON</button>
+        <button type="button" class="btn btn-cancel" @click="$store.tokenTracking.closeDashboard()">Schließen</button>
+      </div>
+    </footer>
+  </template>
+</div>
+</body>
+</html>
