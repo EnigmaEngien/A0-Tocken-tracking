@@ -109,11 +109,23 @@ def _usage_output(usage: dict[str, Any]) -> tuple[int | None, bool]:
 
 
 def _cached_tokens(usage: dict[str, Any]) -> int:
+    def as_dict(value: Any) -> dict[str, Any]:
+        if isinstance(value, dict):
+            return value
+        for method in ("model_dump", "dict"):
+            dump = getattr(value, method, None)
+            if callable(dump):
+                try:
+                    dumped = dump()
+                    if isinstance(dumped, dict):
+                        return dumped
+                except Exception:
+                    continue
+        return {}
+
     details: dict[str, Any] = {}
     for key in ("prompt_tokens_details", "input_tokens_details"):
-        value = usage.get(key)
-        if isinstance(value, dict):
-            details.update(value)
+        details.update(as_dict(usage.get(key)))
     for source, key in ((details, "cached_tokens"), (details, "cache_read_tokens"), (usage, "cache_read_input_tokens"), (usage, "cached_tokens")):
         value, found = _first_count(source, key)
         if found:

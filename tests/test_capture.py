@@ -40,6 +40,19 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(events[0]["cached_tokens"], 3)
         self.assertEqual(events[0]["agent_number"], 2)
 
+    def test_modern_usage_with_wrapper_details_extracts_cache(self):
+        events = []
+
+        class PromptTokensDetailsWrapper:
+            def model_dump(self):
+                return {"cached_tokens": 4608, "audio_tokens": None}
+
+        result = LLMResult.from_chat(response="hello", usage={"input_tokens": 5520, "output_tokens": 10, "prompt_tokens_details": PromptTokensDetailsWrapper()})
+        with patch.object(capture.store, "record_event", side_effect=lambda event: events.append(event) or True), patch.object(capture.notify, "changed"):
+            self.assertTrue(capture.capture_modern(make_agent(), {"kwargs": {"messages": ["ignored"]}, "result": result, "exception": None}))
+        self.assertEqual(events[0]["cached_tokens"], 4608)
+        self.assertEqual(events[0]["accuracy"], "exact")
+
     def test_partial_usage_is_estimated_and_content_is_not_persisted(self):
         events = []
         result = LLMResult.from_chat(response="hello", usage={"input_tokens": 12})

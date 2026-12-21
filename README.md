@@ -33,6 +33,13 @@ Legacy chat and utility calls return text without usage metadata, so their
 values are estimated with Agent Zero's tokenizer and marked accordingly.
 Failed calls are only recorded when the provider reported complete usage.
 
+Provider caveat: NVIDIA NIM reports `prompt_tokens_details` only for
+non-streaming requests. Agent Zero's chat turns are streamed, so NIM calls
+come without cache details and their full reported input counts as new
+tokens (verified live: the identical non-streaming call reports
+`cached_tokens` correctly). Cache numbers are therefore provider-reported;
+the plugin never estimates them.
+
 Schema v2 stores `uncached_input_tokens` and `cache_included` per event;
 existing v1 events are migrated in place without altering raw values.
 Cache-aware providers (`openai`, `azure`, `azure_openai`, `openrouter`,
