@@ -25,15 +25,15 @@
         </div>
         <div class="tt-header-grid">
           <div class="tt-heatmap-col">
-            <div class="tt-heatmap-scroll">
+            <div class="tt-heatmap-scroll" @wheel="$store.tokenTracking.onHeatmapWheel($event)">
               <div class="tt-heatmap">
                 <div class="tt-weekdays"><span>Mo</span><span></span><span>Mi</span><span></span><span>Fr</span><span></span><span>So</span></div>
                 <div class="tt-weeks">
                   <template x-for="(week, weekIndex) in $store.tokenTracking.heatmapGrid()" :key="weekIndex">
-                    <div class="tt-week">
+                    <div class="tt-week" :class="{current: week.current}">
                       <span class="tt-month" x-text="weekIndex === 0 || week.month !== $store.tokenTracking.heatmapGrid()[weekIndex - 1].month ? week.monthLabel : ''"></span>
                       <template x-for="day in week.days" :key="day.date">
-                        <button type="button" class="tt-day" :class="['tt-level-' + day.level, {outside: day.outside, selected: day.date === $store.tokenTracking.selectedDate}]" :title="$store.tokenTracking.dayTitle(day)" :aria-label="$store.tokenTracking.dayTitle(day)" :disabled="day.outside" @click="$store.tokenTracking.selectDay(day.date)"></button>
+                        <button type="button" class="tt-day" :class="'tt-level-' + day.level + (day.outside ? ' outside' : '') + (day.date === $store.tokenTracking.selectedDate ? ' selected' : '') + (day.date === $store.tokenTracking.todayDate() ? ' today' : '')" :title="$store.tokenTracking.dayTitle(day)" :aria-label="$store.tokenTracking.dayTitle(day)" :disabled="day.outside" @click="$store.tokenTracking.selectDay(day.date)"></button>
                       </template>
                     </div>
                   </template>

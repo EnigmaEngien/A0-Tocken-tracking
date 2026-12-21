@@ -12,7 +12,7 @@
       @click="$store.tokenTracking.openDashboard()"
       aria-label="Open token usage dashboard">
       <span class="token-tracking-card-label">Token usage</span>
-      <strong class="token-tracking-card-value" x-text="$store.tokenTracking.format($store.tokenTracking.today.summary.total_tokens)"></strong>
+      <strong class="token-tracking-card-value" x-text="$store.tokenTracking.formatCompact($store.tokenTracking.today.summary.total_tokens)"></strong>
     </button>
   </template>
 </div>

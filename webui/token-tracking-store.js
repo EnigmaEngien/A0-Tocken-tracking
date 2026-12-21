@@ -180,11 +180,36 @@ export const store = createStore("tokenTracking", {
       if (generation !== this._panelGeneration || request !== this._heatRequest || !this.panelMounts) return;
       if (!result?.ok) throw new Error(result?.error || "History konnte nicht geladen werden.");
       this.heatmap = result;
+      if (!silent) this.scrollHeatmapToToday();
     } catch (error) {
       if (!silent && generation === this._panelGeneration && request === this._heatRequest) this.notifyError(error, "History konnte nicht geladen werden.");
     } finally {
       if (request === this._heatRequest) this.loadingHeatmap = false;
     }
+  },
+
+  scrollHeatmapToToday() {
+    setTimeout(() => {
+      const container = document.querySelector(".tt-heatmap-scroll");
+      if (!container) return;
+      const week = container.querySelector(".tt-week.current");
+      if (!week) return;
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      const padRight = parseFloat(getComputedStyle(container).paddingRight) || 0;
+      const aligned = container.scrollLeft + (week.getBoundingClientRect().right - (container.getBoundingClientRect().right - padRight));
+      // Nahe am Jahresende (ab ~Dezember) komplett nach rechts, sonst Woche rechtsbündig
+      const target = maxScroll - aligned <= 5 * 17 ? maxScroll : Math.max(0, aligned);
+      container.scrollTo({ left: target, behavior: "smooth" });
+    }, 120);
+  },
+
+  onHeatmapWheel(event) {
+    const container = event.currentTarget;
+    if (!container || container.scrollWidth <= container.clientWidth) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    const factor = event.deltaMode === 1 ? 33 : 1;
+    container.scrollLeft += event.deltaY * factor;
   },
 
   async changePeriod(value) {
@@ -301,6 +326,7 @@ export const store = createStore("tokenTracking", {
 
   heatmapGrid() {
     const year = Number(this.heatmap.year || new Date().getFullYear());
+    const todayIso = localDate();
     const first = new Date(Date.UTC(year, 0, 1));
     const start = new Date(first);
     start.setUTCDate(first.getUTCDate() - ((first.getUTCDay() + 6) % 7));
@@ -313,16 +339,20 @@ export const store = createStore("tokenTracking", {
       for (let weekday = 0; weekday < 7; weekday += 1) {
         const iso = `${current.getUTCFullYear()}-${String(current.getUTCMonth() + 1).padStart(2, "0")}-${String(current.getUTCDate()).padStart(2, "0")}`;
         const day = values.get(iso) || { date: iso, level: 0, total_tokens: 0, calls: 0 };
-        days.push({ ...day, outside: current.getUTCFullYear() !== year });
+        days.push({ ...day, outside: current.getUTCFullYear() !== year, today: iso === todayIso });
         current.setUTCDate(current.getUTCDate() + 1);
       }
-      weeks.push({ month: days[0].date.slice(5, 7), monthLabel: this.monthLabel(days[0].date), days });
+      weeks.push({ month: days[0].date.slice(5, 7), monthLabel: this.monthLabel(days[0].date), days, current: days.some((day) => day.date === todayIso) });
     }
     return weeks;
   },
 
   monthLabel(iso) {
     return new Intl.DateTimeFormat("de-DE", { month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  },
+
+  todayDate() {
+    return localDate();
   },
 
   dayTitle(day) {
@@ -390,6 +420,15 @@ export const store = createStore("tokenTracking", {
 
   format(value) {
     return new Intl.NumberFormat("de-DE").format(Number(value || 0));
+  },
+
+  formatCompact(value) {
+    const number = Number(value || 0);
+    if (number >= 1000000) {
+      const compact = Math.floor(number / 10000) / 100;
+      return `${new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(compact)}M`;
+    }
+    return this.format(number);
   },
 
   formatDate(value) {

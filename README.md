@@ -4,9 +4,12 @@ Local Agent Zero plugin for metadata-only model token usage.
 
 ## Features
 
-- Compact 42 px sidebar card with today's new tokens, fading into the UI gray.
+- Compact 42 px sidebar card with today's new tokens (subtle gray gradient);
+  values up to 999.999 count normally, from 1 million they shorten to e.g.
+  "1,23M" (card only).
 - Today, 7-day, 30-day, month, custom and selected-day filters.
-- Yearly heatmap as the dashboard header with day drill-down and even week widths.
+- Yearly heatmap as the dashboard header with day drill-down, even week widths,
+  auto-scroll to the current week, an outlined today marker and hidden scrollbar.
 - Model share donut chart next to the heatmap, following the selected period
   and provider/model filters; top 5 models plus "Sonstige" in a color palette.
 - Expandable project/chat breakdown, including agent/subagent events.
