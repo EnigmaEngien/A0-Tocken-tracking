@@ -2,6 +2,8 @@
 
 Local Agent Zero plugin for metadata-only model token usage.
 
+![Token Tracking logo](logo.svg)
+
 ## Features
 
 - Compact 42 px sidebar card with today's new tokens (subtle gray gradient);
