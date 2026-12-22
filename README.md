@@ -2,18 +2,16 @@
 
 Local Agent Zero plugin for metadata-only model token usage.
 
-![Token Tracking logo](logo.svg)
-
 ## Features
 
 - Compact 42 px sidebar card with today's new tokens (subtle gray gradient);
-  values up to 999.999 count normally, from 1 million they shorten to e.g.
-  "1,23M" (card only).
+  values up to 999,999 count normally, from 1 million they shorten to e.g.
+  "1.23M" (card only).
 - Today, 7-day, 30-day, month, custom and selected-day filters.
 - Yearly heatmap as the dashboard header with day drill-down, even week widths,
   auto-scroll to the current week, an outlined today marker and hidden scrollbar.
 - Model share donut chart next to the heatmap, following the selected period
-  and provider/model filters; top 5 models plus "Sonstige" in a color palette.
+  and provider/model filters; top 5 models plus "Others" in a color palette.
 - Expandable project/chat breakdown, including agent/subagent events.
 - Provider/model filters and breakdown.
 - Filtered CSV and JSON event export.
@@ -68,8 +66,8 @@ Authenticated and CSRF-protected POST endpoints:
 
 ## Verified for 1.0.1
 
-- 12 dependency-free `unittest` regression tests pass, including the
-  v1 → v2 store migration.
+- 13 dependency-free `unittest` regression tests pass, including the
+  v1 → v2 store migration and wrapper-shaped usage details.
 - Python compilation and JavaScript syntax checks pass.
 - Authenticated/CSRF-protected live APIs, assets and CSV/JSON responses pass.
 - Browser verification covers the sidebar card (42 px, subtle gray gradient),
@@ -85,3 +83,5 @@ Run with the framework runtime from `/a0`:
 ```sh
 /opt/venv-a0/bin/python -m unittest discover -s usr/plugins/token_tracking/tests -v
 ```
+
+![Token Tracking logo](logo.svg)
