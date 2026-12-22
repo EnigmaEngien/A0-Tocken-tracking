@@ -245,6 +245,14 @@ export const store = createStore("tokenTracking", {
     await this.loadHeatmap();
   },
 
+  openDashboard() {
+    openModal(MODAL);
+  },
+
+  closeDashboard() {
+    closeModal();
+  },
+
   notifyError(error, fallback) {
     toastFrontendError(errorMessage(error, fallback), "Token Tracking").catch(() => {});
   },
